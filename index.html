@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>Focus Flow</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: sans-serif;
+}
+
+body {
+  background: linear-gradient(to top, #6dd5fa, #b2ff59);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #003333;
+}
+
+.container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+}
+
+.water {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 0%;
+  background: rgba(0, 150, 255, 0.4);
+  transition: height 1s linear;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  margin-top: 25vh;
+}
+
+.timerA {
+  font-size: 48px;
+  font-weight: bold;
+}
+
+.timerB {
+  font-size: 48px;
+  margin-top: 10px;
+}
+
+.phase {
+  margin-top: 10px;
+  font-size: 18px;
+}
+
+button {
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #00c853;
+  color: white;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="water" id="water"></div>
+
+  <div class="content">
+    <div class="phase" id="phase">集中時間</div>
+    <div class="timerA" id="timerA">30:00</div>
+    <div class="timerB" id="timerB">10:00</div>
+
+    <button onclick="start()">Start</button>
+    <button onclick="stop()">Stop</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+</div>
+
+<script>
+const studyDuration = 30 * 60;
+const breakDuration = 10 * 60;
+const notifyInterval = 10 * 60;
+
+let timeA = studyDuration;
+let timeB = notifyInterval;
+let isStudy = true;
+let interval = null;
+
+function format(sec){
+  const m = Math.floor(sec/60);
+  const s = sec%60;
+  return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function updateUI(){
+  document.getElementById("timerA").textContent = format(timeA);
+  document.getElementById("timerB").textContent = format(timeB);
+  document.getElementById("phase").textContent =
+    isStudy ? "集中時間" : "休憩時間";
+
+  let progress = isStudy
+    ? (1 - timeA / studyDuration) * 100
+    : (timeA / breakDuration) * 100;
+
+  document.getElementById("water").style.height = progress + "%";
+}
+
+function beep(){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const osc=ctx.createOscillator();
+  osc.frequency.value=880;
+  osc.connect(ctx.destination);
+  osc.start();
+  setTimeout(()=>osc.stop(),200);
+}
+
+function tick(){
+  if(timeA > 0){
+    timeA--;
+    if(isStudy){
+      timeB--;
+      if(timeB <= 0){
+        beep();
+        timeB = notifyInterval;
+      }
+    }
+  } else {
+    switchPhase();
+  }
+  updateUI();
+}
+
+function switchPhase(){
+  isStudy = !isStudy;
+  timeA = isStudy ? studyDuration : breakDuration;
+  timeB = notifyInterval;
+}
+
+function start(){
+  if(!interval){
+    interval = setInterval(tick, 1000);
+  }
+}
+
+function stop(){
+  clearInterval(interval);
+  interval = null;
+}
+
+function reset(){
+  stop();
+  isStudy = true;
+  timeA = studyDuration;
+  timeB = notifyInterval;
+  updateUI();
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
